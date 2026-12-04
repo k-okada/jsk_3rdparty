@@ -6,8 +6,8 @@ endif()
 project(eye_display)
 
 if("$ENV{ROS_VERSION}" EQUAL 2)
-  find_package(ament_cmake REQUIRED)
-  find_package(jsk_ros1_ros2_compat REQUIRED)
+  find_package(ament_cmake_auto REQUIRED)
+  ament_auto_find_build_dependencies(REQUIRED jsk_ros1_ros2_compat)
 
   jsk_ros1_ros2_compat_install_python(PROGRAMS
     node_scripts/demo_move_eye.py
@@ -15,6 +15,7 @@ if("$ENV{ROS_VERSION}" EQUAL 2)
     node_scripts/publish_config.py
   )
   install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
+  # Keep firmware headers out of the host installation.
   ament_package()
 else()
 find_package(catkin REQUIRED COMPONENTS)
