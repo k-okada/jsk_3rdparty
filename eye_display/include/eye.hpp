@@ -32,9 +32,9 @@ struct EyeAsset {
 #include <lgfx_round_lcd_stamp_c3.hpp>
 #endif
 
-#if defined(STAMPS3)
+#if defined(STAMPS3) && !defined(USE_MICRO_ROS)
 #include "ArduinoHWCDCHardware.h"
-#elif defined(STAMPC3)
+#elif defined(STAMPC3) && !defined(USE_MICRO_ROS)
 #include "ArduinoHardware.h"
 #endif
 
@@ -284,7 +284,7 @@ int EyeManager::update_emotion() {
     return frame;
 }
 
-#if !defined(USE_I2C) && !defined(USE_ROS) // sample code for eye asset without ROS/I2C
+#if !defined(USE_I2C) && !defined(USE_ROS) && !defined(USE_MICRO_ROS)
 class EyeManagerIO: public EyeManager
 {
 public:
