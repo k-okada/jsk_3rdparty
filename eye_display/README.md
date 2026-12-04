@@ -39,7 +39,38 @@ source ~/catkin_ws/devel/setup.bash
 ```
 If you do not want to download all jsk_3rdparty files, pleasea check `How to clone only this package` section.
 
-### Simple demo
+### ROS 2 (Jazzy, USB serial)
+
+Build `eye_display`, `jsk_ros1_ros2_compat`, and
+[micro_ros_agent](https://github.com/micro-ROS/micro-ROS-Agent/tree/jazzy)
+in your ROS 2 workspace, then source its `install/setup.bash`.
+The existing `.launch` files and `*-ros` firmware remain available for ROS 1.
+
+From this package's source directory, upload the ROS 2 firmware and images
+(replace `stampc3` with `stamps3` for Stamp S3):
+
+```bash
+pio run -e stampc3-ros2 -t uploadfs --upload-port /dev/ttyUSB0
+pio run -e stampc3-ros2 -t upload --upload-port /dev/ttyUSB0
+ros2 launch eye_display demo.launch.py port:=/dev/ttyUSB0
+ros2 run eye_display pub_eye_status.py
+ros2 run eye_display demo_move_eye.py
+```
+
+The launch starts the serial Agent and sends `eye_asset_file` (default:
+`launch/default.yaml`), `mode_right`, and `direction` to the device. Settings are
+resent after a device or Agent restart. `start_agent:=false` uses an existing Agent.
+ROS 2 topics retain `/eye_display/look_at` (`geometry_msgs/msg/Point`) and
+`/eye_display/eye_status` (`std_msgs/msg/String`).
+
+For two eyes, upload `*-ros2-right` and `*-ros2-left` firmware respectively, then run
+`ros2 launch eye_display demo_dual.launch.py port_right:=/dev/ttyUSB0 port_left:=/dev/ttyUSB1`.
+Use `ros2 run eye_display pub_eye_status.py --dual` to control both.
+The firmware uses ROS domain 0; for another domain, add
+`-DEYE_ROS_DOMAIN_ID=<id>` to its build flags and set the host's `ROS_DOMAIN_ID` to match.
+ROS 2 currently uses serial; the existing I2C launch remains ROS 1 only.
+
+### Simple demo (ROS 1)
 
 
 https://github.com/user-attachments/assets/e2b44bc5-4f85-489f-b862-e851fd4cdf32
