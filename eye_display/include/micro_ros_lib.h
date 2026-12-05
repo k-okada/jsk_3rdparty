@@ -19,6 +19,8 @@
 #endif
 
 namespace eye_ros {
+// rclc retains this allocator through executor and support finalization.
+rcl_allocator_t allocator;
 rclc_support_t support = {};
 rcl_node_t node;
 rclc_executor_t executor;
@@ -183,7 +185,7 @@ bool create_entities()
   gaze_subscription = rcl_get_zero_initialized_subscription();
   emotion_subscription = rcl_get_zero_initialized_subscription();
   config_subscription = rcl_get_zero_initialized_subscription();
-  auto allocator = rcl_get_default_allocator();
+  allocator = rcl_get_default_allocator();
   auto options = rcl_get_zero_initialized_init_options();
   if (rcl_init_options_init(&options, allocator) != RCL_RET_OK) return false;
   rcl_ret_t result = rcl_init_options_set_domain_id(&options, EYE_ROS_DOMAIN_ID);
