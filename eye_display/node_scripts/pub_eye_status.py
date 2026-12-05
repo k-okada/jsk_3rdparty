@@ -1,10 +1,10 @@
 #!/usr/bin/env python
 
 import argparse
-import signal
+import itertools
 import sys
 
-import rospy
+from jsk_ros1_ros2_compat import rospy_rclpy_compat as ros_compat
 from std_msgs.msg import String
 
 NAMES = ["normal",
@@ -25,47 +25,49 @@ NAMES = ["normal",
 
 
 
-def signal_handler(sig, frame):
-    rospy.loginfo("Ctrl+C detected, shutting down...")
-    sys.exit(0)
-
 def main():
-    signal.signal(signal.SIGINT, signal_handler)
-
     parser = argparse.ArgumentParser()
     parser.add_argument("-d", "--dual", action="store_true", help="Enable dual mode")
     parser.add_argument("-n", "--names", nargs="+", help="List of eye status names")
     parser.add_argument("-r", "--rate", type=float, default=1.0/3, help="Set the rate")
 
-    args = parser.parse_args()
-
-    rospy.init_node("pub_eye_status")
-
-    eye_status_names = args.names
-    if args.dual:
-        pubs = [rospy.Publisher("/right/eye_display/eye_status", String, queue_size=10, latch=True),
-               rospy.Publisher("/left/eye_display/eye_status", String, queue_size=10, latch=True)]
-        if eye_status_names is None:
-            eye_status_names = rospy.get_param("/right/eye_display/eye_asset/names", NAMES)
+    if ros_compat.ROS_VERSION == 2:
+        from rclpy.utilities import remove_ros_args
+        args = parser.parse_args(remove_ros_args(sys.argv)[1:])
     else:
-        pubs = [rospy.Publisher("/eye_display/eye_status", String, queue_size=10, latch=True)]
-        if eye_status_names is None:
-            eye_status_names = rospy.get_param("/eye_display/eye_asset/names", NAMES)
-    rospy.loginfo("eye status names {}".format(eye_status_names))
+        args = parser.parse_args(ros_compat.rospy.myargv()[1:])
 
+    node = ros_compat.init_node("pub_eye_status")
 
-    rate = rospy.Rate(args.rate)
-    index = 0
-    while not rospy.is_shutdown():
-        name = eye_status_names[index % len(eye_status_names)]
-        rospy.loginfo("Publishing eye_status: {}".format(name))
-        [pub.publish(String(name)) for pub in pubs]
-        rate.sleep()
-        index += 1
+    if args.rate <= 0:
+        parser.error('--rate must be positive')
+    topics = ["/right/eye_display/eye_status", "/left/eye_display/eye_status"] if args.dual else ["/eye_display/eye_status"]
+    pubs = [ros_compat.create_publisher(node, topic, String, queue_size=10, latch=True)
+            for topic in topics]
+    names = args.names
+    if names is None:
+        parameter = topics[0].rsplit('/', 1)[0] + '/eye_asset/names'
+        if ros_compat.ROS_VERSION == 2:
+            parameter = '~names'
+        names = ros_compat.get_param(node, parameter, NAMES)
+    if not names:
+        parser.error('At least one eye status name is required')
+    ros_compat.loginfo(node, "eye status names {}".format(names))
+    sequence = itertools.cycle(names)
+
+    def publish(_event):
+        name = next(sequence)
+        ros_compat.loginfo(node, "Publishing eye_status: {}".format(name))
+        for pub in pubs:
+            pub.publish(String(data=name))
+
+    timer = ros_compat.create_timer(node, 1.0 / args.rate, publish)
+    publish(None)
+    ros_compat.spin(node)
 
 
 if __name__ == "__main__":
     try:
         main()
-    except rospy.ROSInterruptException:
+    except KeyboardInterrupt:
         pass

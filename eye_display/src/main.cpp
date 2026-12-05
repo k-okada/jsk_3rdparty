@@ -8,10 +8,13 @@
 #if defined(USE_ROS)
 #include "ros_lib.h"
 #endif
+#if defined(USE_MICRO_ROS)
+#include "micro_ros_lib.h"
+#endif
 
-#if defined(STAMPS3)
+#if defined(STAMPS3) && !defined(USE_MICRO_ROS)
 #include "ArduinoHWCDCHardware.h"
-#elif defined(STAMPC3)
+#elif defined(STAMPC3) && !defined(USE_MICRO_ROS)
 #include "ArduinoHardware.h"
 #endif
 
@@ -26,7 +29,7 @@ EyeManagerIO eye = EyeManagerIO();
 //ros::Subscriber<geometry_msgs::Point> sub_point("~look_at", [&](const geometry_msgs::Point &msg){eye.set_gaze_direction((float)msg.x, (float)msg.y);});
 //ros::Subscriber<std_msgs::String> sub_eye_status("~eye_status", [&](const std_msgs::String &msg){eye.set_emotion(msg.data);});
 #endif
-#if !defined(USE_I2C) && !defined(USE_ROS) // sample code for eye asset without ROS/I2C
+#if !defined(USE_I2C) && !defined(USE_ROS) && !defined(USE_MICRO_ROS)
 void setup_asset(EyeManager& eye)  // returns initial status
 {
   std::map<std::string, EyeAsset>& eye_asset_map = eye.eye_asset_map;
@@ -65,6 +68,10 @@ void setup()
   digitalWrite(TFT_BL, HIGH);
 
   SPIFFS.begin();
+#if defined(USE_MICRO_ROS)
+  // Buffer fragmented configuration messages while rendering.
+  Serial.setRxBufferSize(8192);
+#endif
   Serial.begin(115200);
 
   // initialize eye manager with current eye asset
@@ -77,7 +84,11 @@ void setup()
 #endif
 
   // initialize eye_asset_map and set current_eye_status
+#if defined(USE_MICRO_ROS)
+  setup_micro_ros();
+#else
   setup_asset(eye);
+#endif
   // draw eye image
   eye.update_look();
 
@@ -90,6 +101,14 @@ void setup()
 
 void loop()
 {
+#if defined(USE_MICRO_ROS)
+  spin_micro_ros();
+  if (static_cast<long>(millis() - next_time) < 0) {
+    delay(1);
+    return;
+  }
+  next_time = millis() + interval_time;
+#else
 #if defined(USE_ROS)  // USE_ROS
   reconnect_ros(eye);
 #endif
@@ -98,6 +117,7 @@ void loop()
     delay(sleep_time);
   }
   next_time += interval_time;
+#endif
 
   // update emotion, this calls update_look to display
   int frame = eye.update_emotion();
@@ -107,7 +127,7 @@ void loop()
   nh.loginfo("[%8ld] Eye status: %s (%d) (sleep %ld ms)", millis(), eye.get_emotion().c_str(), frame, sleep_time);
 #endif
 
-#if !defined(USE_I2C) && !defined(USE_ROS) // sample code for eye asset
+#if !defined(USE_I2C) && !defined(USE_ROS) && !defined(USE_MICRO_ROS)
   static float look_x = 0;
   static float look_y = 0;
   look_x = 10.0 * sin(frame * 0.1);

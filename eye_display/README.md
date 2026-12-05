@@ -39,7 +39,59 @@ source ~/catkin_ws/devel/setup.bash
 ```
 If you do not want to download all jsk_3rdparty files, pleasea check `How to clone only this package` section.
 
-### Simple demo
+### ROS 2 (Jazzy, USB serial)
+
+With `eye_display` and `jsk_ros1_ros2_compat` in your workspace, build the
+[micro_ros_agent](https://github.com/micro-ROS/micro-ROS-Agent/tree/jazzy)
+from source. Run from the workspace root:
+
+```bash
+source /opt/ros/jazzy/setup.bash
+git clone -b jazzy https://github.com/micro-ROS/micro-ROS-Agent.git src/micro-ROS-Agent
+rosdep install --from-paths src/micro-ROS-Agent --ignore-src --rosdistro jazzy -y
+colcon build --packages-up-to eye_display micro_ros_agent
+source install/setup.bash
+```
+
+The existing `.launch` files and `*-ros` firmware remain available for ROS 1.
+
+micro-ROS requires PlatformIO's Python environment at `~/.platformio/penv`.
+Create it even if PlatformIO is already installed elsewhere:
+
+```bash
+sudo apt install python3-venv
+python3 -m venv --system-site-packages ~/.platformio/penv
+~/.platformio/penv/bin/python -m pip install --ignore-installed 'platformio==6.2.0'
+```
+
+From this package's source directory, upload the ROS 2 firmware and images.
+Replace `stampc3` with `stamps3` for Stamp S3, and `/dev/ttyUSB0` with the port
+shown by `~/.platformio/penv/bin/pio device list` (often `/dev/ttyACM0` for S3).
+For permission errors on Ubuntu, run `sudo usermod -aG dialout "$USER"`,
+then log out and log back in.
+
+```bash
+~/.platformio/penv/bin/pio run -e stampc3-ros2 -t uploadfs --upload-port /dev/ttyUSB0
+~/.platformio/penv/bin/pio run -e stampc3-ros2 -t upload --upload-port /dev/ttyUSB0
+ros2 launch eye_display demo.launch.py port:=/dev/ttyUSB0
+ros2 run eye_display pub_eye_status.py
+ros2 run eye_display demo_move_eye.py
+```
+
+The launch starts the serial Agent and sends `eye_asset_file` (default:
+`launch/default.yaml`), `mode_right`, and `direction` to the device. Settings are
+resent after a device or Agent restart. `start_agent:=false` uses an existing Agent.
+ROS 2 topics retain `/eye_display/look_at` (`geometry_msgs/msg/Point`) and
+`/eye_display/eye_status` (`std_msgs/msg/String`).
+
+For two eyes, upload `*-ros2-right` and `*-ros2-left` firmware respectively, then run
+`ros2 launch eye_display demo_dual.launch.py port_right:=/dev/ttyUSB0 port_left:=/dev/ttyUSB1`.
+Use `ros2 run eye_display pub_eye_status.py --dual` to control both.
+The firmware uses ROS domain 0; for another domain, add
+`-DEYE_ROS_DOMAIN_ID=<id>` to its build flags and set the host's `ROS_DOMAIN_ID` to match.
+ROS 2 currently uses serial; the existing I2C launch remains ROS 1 only.
+
+### Simple demo (ROS 1)
 
 
 https://github.com/user-attachments/assets/e2b44bc5-4f85-489f-b862-e851fd4cdf32
