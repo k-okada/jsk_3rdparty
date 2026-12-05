@@ -41,9 +41,18 @@ If you do not want to download all jsk_3rdparty files, pleasea check `How to clo
 
 ### ROS 2 (Jazzy, USB serial)
 
-Build `eye_display`, `jsk_ros1_ros2_compat`, and
+With `eye_display` and `jsk_ros1_ros2_compat` in your workspace, build the
 [micro_ros_agent](https://github.com/micro-ROS/micro-ROS-Agent/tree/jazzy)
-in your ROS 2 workspace, then source its `install/setup.bash`.
+from source. Run from the workspace root:
+
+```bash
+source /opt/ros/jazzy/setup.bash
+git clone -b jazzy https://github.com/micro-ROS/micro-ROS-Agent.git src/micro-ROS-Agent
+rosdep install --from-paths src/micro-ROS-Agent --ignore-src --rosdistro jazzy -y
+colcon build --packages-up-to eye_display micro_ros_agent
+source install/setup.bash
+```
+
 The existing `.launch` files and `*-ros` firmware remain available for ROS 1.
 
 micro-ROS requires PlatformIO's Python environment at `~/.platformio/penv`.
@@ -55,8 +64,11 @@ python3 -m venv --system-site-packages ~/.platformio/penv
 ~/.platformio/penv/bin/python -m pip install --ignore-installed 'platformio==6.2.0'
 ```
 
-From this package's source directory, upload the ROS 2 firmware and images
-(replace `stampc3` with `stamps3` for Stamp S3):
+From this package's source directory, upload the ROS 2 firmware and images.
+Replace `stampc3` with `stamps3` for Stamp S3, and `/dev/ttyUSB0` with the port
+shown by `~/.platformio/penv/bin/pio device list` (often `/dev/ttyACM0` for S3).
+For permission errors on Ubuntu, run `sudo usermod -aG dialout "$USER"`,
+then log out and log back in.
 
 ```bash
 ~/.platformio/penv/bin/pio run -e stampc3-ros2 -t uploadfs --upload-port /dev/ttyUSB0
