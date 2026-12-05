@@ -46,12 +46,21 @@ Build `eye_display`, `jsk_ros1_ros2_compat`, and
 in your ROS 2 workspace, then source its `install/setup.bash`.
 The existing `.launch` files and `*-ros` firmware remain available for ROS 1.
 
+micro-ROS requires PlatformIO's Python environment at `~/.platformio/penv`.
+Create it even if PlatformIO is already installed elsewhere:
+
+```bash
+sudo apt install python3-venv
+python3 -m venv --system-site-packages ~/.platformio/penv
+~/.platformio/penv/bin/python -m pip install --ignore-installed 'platformio==6.2.0'
+```
+
 From this package's source directory, upload the ROS 2 firmware and images
 (replace `stampc3` with `stamps3` for Stamp S3):
 
 ```bash
-pio run -e stampc3-ros2 -t uploadfs --upload-port /dev/ttyUSB0
-pio run -e stampc3-ros2 -t upload --upload-port /dev/ttyUSB0
+~/.platformio/penv/bin/pio run -e stampc3-ros2 -t uploadfs --upload-port /dev/ttyUSB0
+~/.platformio/penv/bin/pio run -e stampc3-ros2 -t upload --upload-port /dev/ttyUSB0
 ros2 launch eye_display demo.launch.py port:=/dev/ttyUSB0
 ros2 run eye_display pub_eye_status.py
 ros2 run eye_display demo_move_eye.py
