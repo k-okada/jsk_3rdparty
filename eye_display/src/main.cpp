@@ -68,6 +68,10 @@ void setup()
   digitalWrite(TFT_BL, HIGH);
 
   SPIFFS.begin();
+#if defined(USE_MICRO_ROS)
+  // Buffer fragmented configuration messages while rendering.
+  Serial.setRxBufferSize(8192);
+#endif
   Serial.begin(115200);
 
   // initialize eye manager with current eye asset
